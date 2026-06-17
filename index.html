@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gisement des Produits Dangereux — ELR1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #16213e, #0f3460);
+    padding: 16px 24px;
+    display: flex; align-items: center; gap: 16px;
+    border-bottom: 2px solid #e94560;
+  }
+  header h1 { font-size: 1.3rem; color: #fff; letter-spacing: 1px; }
+  header .sub { font-size: 0.8rem; color: #aaa; margin-top: 2px; }
+  .badge { background: #e94560; color: #fff; border-radius: 20px; padding: 3px 10px; font-size: 0.75rem; font-weight: bold; }
+
+  .toolbar {
+    background: #16213e;
+    padding: 10px 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    border-bottom: 1px solid #0f3460;
+  }
+  .toolbar label { font-size: 0.8rem; color: #aaa; }
+  .toolbar input, .toolbar select {
+    background: #0f3460; border: 1px solid #334; color: #fff;
+    padding: 5px 10px; border-radius: 6px; font-size: 0.8rem;
+  }
+  .toolbar input:focus, .toolbar select:focus { outline: none; border-color: #e94560; }
+  .legend { display: flex; gap: 12px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+  .warehouse {
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+
+  .allee-section {
+    background: #16213e;
+    border-radius: 12px;
+    border: 1px solid #0f3460;
+    overflow: hidden;
+  }
+  .allee-header {
+    background: linear-gradient(90deg, #0f3460, #16213e);
+    padding: 10px 18px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .allee-title { font-size: 1rem; font-weight: bold; color: #4fc3f7; }
+  .allee-stats { font-size: 0.75rem; color: #aaa; }
+
+  .allee-body { padding: 16px 18px; display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+
+  /* Palette = group of 4 faces */
+  .palette-group {
+    display: flex; flex-direction: column; gap: 4px; align-items: center;
+  }
+  .palette-label {
+    font-size: 0.65rem; color: #666; text-align: center; margin-bottom: 2px;
+  }
+  .palette-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+
+  /* Individual face cell */
+  .face-cell {
+    width: 90px; min-height: 72px;
+    border-radius: 6px;
+    padding: 6px 7px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .face-cell:hover { transform: scale(1.08); box-shadow: 0 4px 20px rgba(0,0,0,0.5); z-index: 10; }
+  .face-cell.empty { background: #1e2a3a; border: 1px dashed #334; cursor: default; }
+  .face-cell.empty:hover { transform: none; box-shadow: none; }
+
+  .face-id { font-size: 0.65rem; font-weight: bold; color: rgba(255,255,255,0.9); }
+  .face-desig { font-size: 0.8rem; font-weight: bold; color: #fff; }
+  .face-lots { font-size: 0.6rem; color: rgba(255,255,255,0.7); }
+  .face-qte { font-size: 0.6rem; color: rgba(255,255,255,0.6); text-align: right; }
+
+  /* Color by lot density */
+  .density-0 { background: #1e3a4a; border: 1px solid #2a4a5a; }
+  .density-1 { background: #1a4a6a; border: 1px solid #2a6a9a; }
+  .density-2 { background: #1a5a3a; border: 1px solid #2a8a5a; }
+  .density-3 { background: #4a4a1a; border: 1px solid #8a8a2a; }
+  .density-4 { background: #5a2a1a; border: 1px solid #aa5a2a; }
+  .density-5 { background: #6a1a1a; border: 1px solid #cc3333; }
+
+  /* Highlighted */
+  .face-cell.highlighted { box-shadow: 0 0 0 3px #ffeb3b, 0 4px 20px rgba(255,235,59,0.4) !important; z-index: 20; }
+  .face-cell.dimmed { opacity: 0.25; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); z-index: 100;
+    justify-content: center; align-items: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #16213e; border-radius: 14px; border: 1px solid #0f3460;
+    width: 480px; max-width: 95vw; max-height: 85vh;
+    display: flex; flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #0f3460, #16213e);
+    border-radius: 14px 14px 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-title { font-size: 1.1rem; font-weight: bold; color: #4fc3f7; }
+  .modal-close { background: none; border: none; color: #aaa; font-size: 1.4rem; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: #fff; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+  .modal-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .modal-key { color: #aaa; font-size: 0.8rem; min-width: 100px; }
+  .modal-val { color: #fff; font-size: 0.8rem; font-weight: bold; }
+  .modal-divider { border: none; border-top: 1px solid #0f3460; margin: 10px 0; }
+  .lot-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .lot-tag {
+    background: #0f3460; border: 1px solid #1a4a7a; border-radius: 4px;
+    padding: 2px 7px; font-size: 0.7rem; color: #90caf9; font-family: monospace;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    background: #16213e;
+    border-top: 1px solid #0f3460;
+    padding: 8px 24px;
+    display: flex; gap: 24px; flex-wrap: wrap;
+    font-size: 0.75rem; color: #aaa;
+  }
+  .stat { display: flex; gap: 6px; align-items: center; }
+  .stat strong { color: #4fc3f7; font-size: 0.9rem; }
+
+  .import-btn {
+    background: #0f3460; border: 1px solid #1a4a7a; color: #90caf9;
+    padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+  }
+  .import-btn:hover { background: #1a4a7a; color: #fff; }
+  .import-info { font-size: 0.7rem; color: #888; }
+
+  .qc-btn {
+    background: #0f3460; border: 1px solid #1a4a7a; color: #90caf9;
+    padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .qc-btn:hover { background: #1a4a7a; color: #fff; }
+  .qc-btn.has-issues { border-color: #cc8800; color: #ffb74d; }
+  .qc-btn.ok { border-color: #2a8a5a; color: #81c995; }
+  .qc-count {
+    background: #cc8800; color: #1a1a2e; border-radius: 20px;
+    padding: 1px 7px; font-size: 0.7rem; font-weight: bold;
+  }
+  .qc-btn.ok .qc-count { background: #2a8a5a; color: #fff; }
+
+  .qc-group { margin-bottom: 14px; }
+  .qc-group-title {
+    font-size: 0.85rem; font-weight: bold; color: #ffb74d;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .qc-group-count {
+    background: #5a4a1a; color: #ffd54f; border-radius: 10px;
+    padding: 0 7px; font-size: 0.7rem;
+  }
+  .qc-item {
+    font-size: 0.75rem; color: #ccc; padding: 4px 8px;
+    background: #0f3460; border-radius: 5px; margin-bottom: 4px;
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .qc-item .qc-gisement { color: #4fc3f7; font-weight: bold; }
+  .qc-item .qc-lot { font-family: monospace; color: #90caf9; }
+  .qc-empty { font-size: 0.85rem; color: #81c995; padding: 20px; text-align: center; }
+
+  .reset-btn {
+    background: #2a1a1a; border: 1px solid #5a2a2a; color: #ff8a80;
+    padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+  }
+  .reset-btn:hover { background: #4a1a1a; color: #fff; }
+  .shared-info { font-size: 0.7rem; color: #666; }
+
+  .add-btn {
+    background: #16321e; border: 1px solid #2a5a3a; color: #81c995;
+    padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+  }
+  .add-btn:hover { background: #1f4a2a; color: #fff; }
+
+  .qc-edit-input {
+    background: #0f3460; border: 1px solid #1a4a7a; color: #fff;
+    padding: 4px 8px; border-radius: 5px; font-size: 0.8rem; flex: 1;
+  }
+  .qc-edit-input:focus { outline: none; border-color: #4fc3f7; }
+  .lot-tag.editable { display: inline-flex; align-items: center; gap: 5px; }
+  .lot-remove { cursor: pointer; color: #ff8a80; font-weight: bold; }
+  .lot-remove:hover { color: #ff5252; }
+  .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Mouvements (entrées / sorties) */
+  .mvt-form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .mvt-form select, .mvt-form input { 
+    background: #0f3460; border: 1px solid #1a4a7a; color: #fff;
+    padding: 5px 8px; border-radius: 5px; font-size: 0.8rem;
+  }
+  .mvt-form select:focus, .mvt-form input:focus { outline: none; border-color: #4fc3f7; }
+  .mvt-form .mvt-qte { width: 90px; }
+  .mvt-form .mvt-date { width: 130px; }
+  .mvt-form .mvt-comment { flex: 1; min-width: 120px; }
+  .mvt-btn {
+    background: #16321e; border: 1px solid #2a5a3a; color: #81c995;
+    padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+  }
+  .mvt-btn:hover { background: #1f4a2a; color: #fff; }
+  .mvt-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; max-height: 180px; overflow-y: auto; }
+  .mvt-item {
+    display: flex; align-items: center; gap: 8px; font-size: 0.75rem;
+    background: #0f3460; border-radius: 5px; padding: 5px 8px;
+  }
+  .mvt-item .mvt-type { font-weight: bold; border-radius: 4px; padding: 1px 6px; font-size: 0.7rem; min-width: 52px; text-align: center; }
+  .mvt-item .mvt-type.entree { background: #1a5a3a; color: #81c995; }
+  .mvt-item .mvt-type.sortie { background: #5a2a1a; color: #ff8a80; }
+  .mvt-item .mvt-date { color: #aaa; font-family: monospace; min-width: 80px; }
+  .mvt-item .mvt-qty { color: #fff; font-weight: bold; min-width: 50px; text-align: right; }
+  .mvt-item .mvt-cmt { color: #90caf9; flex: 1; }
+  .mvt-item .mvt-remove { cursor: pointer; color: #ff8a80; font-weight: bold; }
+  .mvt-item .mvt-remove:hover { color: #ff5252; }
+  .mvt-empty { font-size: 0.75rem; color: #666; text-align: center; padding: 8px; }
+
+  /* Onglets de vue */
+  .view-tabs { display: flex; gap: 4px; padding: 0 24px; background: #16213e; border-bottom: 1px solid #0f3460; }
+  .view-tab {
+    background: none; border: none; color: #aaa; padding: 10px 18px;
+    font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .view-tab:hover { color: #fff; }
+  .view-tab.active { color: #4fc3f7; border-bottom-color: #4fc3f7; font-weight: bold; }
+
+  /* Inventaire par palette */
+  .inventory { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .inv-card {
+    background: #16213e; border: 1px solid #0f3460; border-radius: 12px;
+    padding: 14px 18px;
+  }
+  .inv-card-header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .inv-palette-name { font-size: 1.05rem; font-weight: bold; color: #4fc3f7; }
+  .inv-meta { font-size: 0.75rem; color: #aaa; }
+  .inv-empl-list { display: flex; flex-direction: column; gap: 8px; }
+  .inv-empl {
+    background: #0f3460; border-radius: 8px; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .inv-empl-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; }
+  .inv-empl-gisement { font-family: monospace; color: #90caf9; font-weight: bold; }
+  .inv-empl-qte { color: #fff; font-weight: bold; }
+  .inv-empl-lots { font-size: 0.75rem; color: #aaa; }
+  .inv-empl-lots .lot-tag { font-size: 0.65rem; }
+  .inv-search { margin-bottom: 4px; }
+
+  /* QR Labels */
+  .qr-toolbar {
+    background: #16213e; border-bottom: 1px solid #0f3460;
+    padding: 10px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .qr-grid {
+    padding: 24px; display: flex; flex-wrap: wrap; gap: 14px;
+  }
+  .qr-label {
+    background: #fff; color: #000;
+    border-radius: 10px; padding: 12px 14px;
+    width: 200px; min-height: 200px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font-family: Arial, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .qr-label .ql-desig {
+    font-size: 1.1rem; font-weight: bold; color: #111; text-align: center;
+  }
+  .qr-label .ql-gisement {
+    font-size: 0.7rem; color: #333; font-family: monospace; text-align: center;
+  }
+  .qr-label .ql-qr { margin: 6px 0; }
+  .qr-label .ql-hint {
+    font-size: 0.6rem; color: #888; text-align: center; margin-top: 4px;
+  }
+  .qr-label .ql-sep { border: none; border-top: 1px solid #ddd; width: 100%; margin: 4px 0; }
+  .qr-label .ql-badge {
+    font-size: 0.65rem; background: #1a1a2e; color: #4fc3f7;
+    border-radius: 4px; padding: 2px 8px; font-weight: bold;
+  }
+
+  @media print {
+    body { background: #fff !important; }
+    header, .toolbar, .view-tabs, .stats-bar, #qrToolbar { display: none !important; }
+    #qrView { display: block !important; }
+    #warehouse, #inventory { display: none !important; }
+    .qr-grid { padding: 8px; gap: 10px; }
+    .qr-label { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏭 Gisement des Produits Dangereux</h1>
+    <div class="sub">Zone ELR1 — Carte interactive des emplacements palette</div>
+    <div class="import-info" id="importInfo">Modèle vierge — emplacements et quantités à renseigner (structure basée sur l'export du 06/05/2026)</div>
+  </div>
+  <span class="badge" id="countBadge">53 emplacements</span>
+</header>
+
+<div class="toolbar">
+  <label>🔍 Rechercher</label>
+  <input type="text" id="searchInput" placeholder="Désignation, lot, gisement..." style="width:200px">
+
+  <label>Allée</label>
+  <select id="alleeFilter">
+    <option value="">Toutes</option>
+    <option value="2">Allée 2</option>
+  </select>
+
+  <label for="fileInput" class="import-btn">📥 Importer un export Excel</label>
+  <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+
+  <button class="qc-btn" id="qcBtn" onclick="openQualityModal()">
+    🩺 Contrôle qualité <span class="qc-count" id="qcCount">0</span>
+  </button>
+
+  <button class="reset-btn" id="resetBtn" onclick="resetSharedData()" title="Revenir aux données d'origine pour tout le monde">
+    🗑️ Réinitialiser
+  </button>
+
+  <button class="add-btn" onclick="addNewGisement()" title="Créer un nouvel emplacement">
+    ➕ Ajouter un emplacement
+  </button>
+
+  <span class="shared-info">🔄 Données partagées — visibles par tous les utilisateurs de cette page</span>
+
+  <div class="legend">
+    <span style="font-size:0.75rem;color:#aaa">Densité lots :</span>
+    <div class="legend-item"><div class="legend-dot" style="background:#1a4a6a"></div>1–3</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1a5a3a"></div>4–6</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a4a1a"></div>7–10</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#5a2a1a"></div>11–15</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6a1a1a"></div>16+</div>
+  </div>
+</div>
+
+<div class="view-tabs">
+  <button class="view-tab active" id="tabCarte" onclick="switchView('carte')">🗺️ Carte des emplacements</button>
+  <button class="view-tab" id="tabInventaire" onclick="switchView('inventaire')">📋 Inventaire par palette</button>
+  <button class="view-tab" id="tabQR" onclick="switchView('qr')">🔲 Étiquettes QR</button>
+</div>
+
+<div class="warehouse" id="warehouse"></div>
+
+<div class="inventory" id="inventory" style="display:none"></div>
+
+<div id="qrView" style="display:none">
+  <div class="qr-toolbar" id="qrToolbar">
+    <span style="font-size:0.85rem;color:#aaa">Filtrer :</span>
+    <input type="text" id="qrSearch" placeholder="Désignation, gisement..." style="background:#0f3460;border:1px solid #334;color:#fff;padding:5px 10px;border-radius:6px;font-size:0.8rem;width:200px">
+    <button onclick="window.print()" style="background:#0f3460;border:1px solid #1a4a7a;color:#90caf9;padding:5px 14px;border-radius:6px;font-size:0.8rem;cursor:pointer">🖨️ Imprimer / Enregistrer PDF</button>
+    <span style="font-size:0.75rem;color:#666">Conseil : imprimer sur A4, format paysage, 3–4 étiquettes/ligne</span>
+  </div>
+  <div id="qrGrid"></div>
+</div>
+
+<div class="stats-bar" id="statsBar"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle"></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="qcModalOverlay">
+  <div class="modal" style="width:600px">
+    <div class="modal-header">
+      <div class="modal-title">🩺 Contrôle qualité des données</div>
+      <button class="modal-close" onclick="closeQualityModal()">✕</button>
+    </div>
+    <div class="modal-body" id="qcModalBody"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+let DATA = [{"Gisement": "ELR1-00404-D", "allée": 2, "palette": 0, "face": "A", "vraie_allée": 4, "vraie_palette": 4, "vraie_face": "D", "nb_lots": 5, "designations": ["/"], "lots": ["26CH0144417", "26CH0143485", "26CH0142418", "26CH0143488", "26CH0144359"], "qte": 153.0}, {"Gisement": "ELR1-00604-A", "allée": 2, "palette": 0, "face": "B", "vraie_allée": 6, "vraie_palette": 4, "vraie_face": "A", "nb_lots": 3, "designations": ["/"], "lots": ["26CH0144711", "26CH0143484", "26CH0146371"], "qte": 23.0}, {"Gisement": "ELR1-006004-D", "allée": 2, "palette": 0, "face": "C", "vraie_allée": 6, "vraie_palette": 4, "vraie_face": "D", "nb_lots": 14, "designations": ["/"], "lots": ["26CH0152333", "26CH0151479", "26CH0152344", "26CH0152378", "26CH0747316", "26CH0152387", "26CH0152348", "26CH0149735", "26CH0149743", "25BR0489216", "26CH0147307", "26CH0149738", "26CH049742?", "26CH0152352"], "qte": 0.0}, {"Gisement": "ELR1-00604-C", "allée": 2, "palette": 0, "face": "D", "vraie_allée": 6, "vraie_palette": 4, "vraie_face": "C", "nb_lots": 19, "designations": ["/"], "lots": ["26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376", "26CH0152376"], "qte": 228.0}, {"Gisement": "ELR1-00804-C", "allée": 2, "palette": 1, "face": "A", "vraie_allée": 8, "vraie_palette": 4, "vraie_face": "C", "nb_lots": 2, "designations": ["/"], "lots": ["26CH0149741", "26CH0149741"], "qte": 10.0}, {"Gisement": "ELR1-00202-D", "allée": 2, "palette": 1, "face": "B", "vraie_allée": 2, "vraie_palette": 2, "vraie_face": "D", "nb_lots": 9, "designations": ["A12"], "lots": ["24CH0610415", "25CH0230037", "26CH0013239", "26VH0032034", "24CH0117237", "24CH0488236", "26CH0036075", "25CH0369185", "24CH0643563"], "qte": 320.0}, {"Gisement": "ELR1-00401-D", "allée": 2, "palette": 1, "face": "C", "vraie_allée": 4, "vraie_palette": 1, "vraie_face": "D", "nb_lots": 12, "designations": ["B8"], "lots": ["25CH0431170", "25CH0225128", "23CH2040081", "26CH0116423", "24CH0247141", "25CH0075135", "26CH0114449", "26CH0040166", "26CH0038074", "25CH0366150", "25CH0217293", "25CH0269442"], "qte": 65.0}, {"Gisement": "ELR1-00402-D", "allée": 2, "palette": 1, "face": "D", "vraie_allée": 4, "vraie_palette": 2, "vraie_face": "D", "nb_lots": 20, "designations": ["B12"], "lots": ["26CH0072105", "26CH0032028", "26CH0067040", "25CH0431180", "25CH0492165", "25CH0431178", "22CH1507732", "24CH0381289", "25CH0469120", "26CH0091230", "26CH0047107", "26CH0032102", "25CH0375650", "26CH0013244", "26CH0012168", "25CH0042112", "26CH0116399", "26CH0096112", "25CH0419206", "26CH0075040"], "qte": 187.0}, {"Gisement": "ELR1-00601-A", "allée": 2, "palette": 2, "face": "A", "vraie_allée": 6, "vraie_palette": 1, "vraie_face": "A", "nb_lots": 9, "designations": ["C5"], "lots": ["25CH0468107", "25CH0468092", "26CH0047096", "26CH0028183", "25CH0142092", "25CH0351102", "24CH0512296", "26CH0016066", "26CH0016057"], "qte": 111.0}, {"Gisement": "ELR1-00401-C", "allée": 2, "palette": 2, "face": "B", "vraie_allée": 4, "vraie_palette": 1, "vraie_face": "C", "nb_lots": 13, "designations": ["B7"], "lots": ["26CH0085201", "25CH0419205", "23CH1682460", "25CH0203351", "25CH0036045", "25CH0036046", "24CH0486182", "24CH0621402", "25CH0441032", "25CH0236171", "25CH0431171", "25CH0366142", "25CH0039082"], "qte": 217.0}, {"Gisement": "ELR1-00602-A", "allée": 2, "palette": 2, "face": "C", "vraie_allée": 6, "vraie_palette": 2, "vraie_face": "A", "nb_lots": 16, "designations": ["C9"], "lots": ["20CH1230235", "25CH0314073", "26CH0040163", "26CH0064182", "25CH0462087", "26CH0072015", "26CH0130581", "26CH0131389", "25CH0215217", "26CH0081050", "24CH0011245", "26CH0073112", "24CH0573030", "26CH0047104", "26CH0083155", "25CH0465173"], "qte": 142.0}, {"Gisement": "ELR1-00602-B", "allée": 2, "palette": 2, "face": "D", "vraie_allée": 6, "vraie_palette": 2, "vraie_face": "B", "nb_lots": 15, "designations": ["C10"], "lots": ["20CH1081738", "25CH0170259", "25CH0126130", "26CH0132318", "21CH1538608", "25CH0142089", "26CH0010135", "25CH0351103", "23CH1021215", "26CH0096107", "23CH1754569", "25CH0203351", "26CH0083157", "25CH0218895", "26CH0019195"], "qte": 132.0}, {"Gisement": "ELR1-00402-A", "allée": 2, "palette": 3, "face": "A", "vraie_allée": 4, "vraie_palette": 2, "vraie_face": "A", "nb_lots": 11, "designations": ["B9"], "lots": ["25CH0431170", "24CH0205072", "25CH0492168", "26CH0067047", "26CH0010129", "26CH0072099", "24CH0621404", "26CH0091222", "25CH0356254", "26CH0072100", "26CH0073115"], "qte": 196.0}, {"Gisement": "ELR1-00402-B", "allée": 2, "palette": 3, "face": "B", "vraie_allée": 4, "vraie_palette": 2, "vraie_face": "B", "nb_lots": 8, "designations": ["B11"], "lots": ["24CH0640270", "26CH0036078", "26CH0012201", "25CH0206073", "25CH0017046", "26CH0028184", "26CH0010134", "26CH0133329"], "qte": 69.0}, {"Gisement": "ELR1-00202-C", "allée": 2, "palette": 3, "face": "C", "vraie_allée": 2, "vraie_palette": 2, "vraie_face": "C", "nb_lots": 11, "designations": ["A11"], "lots": ["24CH0205072", "25CH0246179", "25CH0218884", "26CH0133334", "25CH0256219", "25CH0219979", "25CH0366154", "26CH0006197", "26CH0012198", "25CH0375630", "26CH0010136"], "qte": 116.0}, {"Gisement": "ELR1-00201-A", "allée": 2, "palette": 3, "face": "D", "vraie_allée": 2, "vraie_palette": 1, "vraie_face": "A", "nb_lots": 15, "designations": ["A5"], "lots": ["25CH0090107", "25CH0465203", "25CH0256218", "25CH0090096", "26CH0093141", "26CH0049383", "25CH0341122", "20CH1375849", "23CH2040077", "26CH0040485", "25CH0477129", "24CH0323346", "25CH0351087", "25CH0109126", "26CH0118662"], "qte": 114.0}, {"Gisement": "ELR1-00201-B", "allée": 2, "palette": 4, "face": "A", "vraie_allée": 2, "vraie_palette": 1, "vraie_face": "B", "nb_lots": 20, "designations": ["A6"], "lots": ["26CH0133335", "26CH0107451", "26CH0010162", "26CH0111299", "24CH0335483", "26CH0108417", "22CH1507732", "25CH0314040", "23CH1581387", "26CH0094132", "22CH1430226", "25CH0062063", "25CH0439221", "26CH0023204", "26CH0064179", "23CH1695422", "26CH0068248", "20CH1037557", "26CH0067038", "21CH2510206"], "qte": 104.0}, {"Gisement": "ELR1-00602-D", "allée": 2, "palette": 4, "face": "B", "vraie_allée": 6, "vraie_palette": 2, "vraie_face": "D", "nb_lots": 23, "designations": ["C12"], "lots": ["25CH0385083", "26CH0016094", "25CH0320148", "25CH0493086", "25CH0465208", "24CH0229335", "24CH0614478", "25CH0362049", "26CH0032030", "25CH0218882", "26CH0016069", "25CH0253142", "25CH0282103", "26CH0047102", "25CH0290078", "26CH0068251", "23CH1817442", "23CH1827394", "26CH0013235", "24CH0527263", "25CH0382091", "25CH0316142", "25CH0427095"], "qte": 400.0}, {"Gisement": "ELR1-00401-B", "allée": 2, "palette": 4, "face": "C", "vraie_allée": 4, "vraie_palette": 1, "vraie_face": "B", "nb_lots": 7, "designations": ["B6"], "lots": ["25CH0080605", "25CH0264135", "26CH0086236", "25CH0090101", "24CH0239127", "24CH0631296", "26CH0010144"], "qte": 84.0}, {"Gisement": "ELR1-00402-C", "allée": 2, "palette": 4, "face": "D", "vraie_allée": 4, "vraie_palette": 2, "vraie_face": "C", "nb_lots": 14, "designations": ["B5"], "lots": ["25CH0334310", "23CH1179331", "25CH0165189", "25CH0351079", "24CH0151179", "26CH0133327", "25CH0140226", "25CH0477152", "25CH0017037", "20CH1038124", "21CH1538607", "25CH0054155", "25CH0170503", "26CH0096113"], "qte": 121.0}, {"Gisement": "ELR1-00601-C", "allée": 2, "palette": 5, "face": "A", "vraie_allée": 6, "vraie_palette": 1, "vraie_face": "C", "nb_lots": 1, "designations": ["B14"], "lots": ["26CH0071254"], "qte": 20.0}, {"Gisement": "ELR1-00404-A", "allée": 2, "palette": 5, "face": "B", "vraie_allée": 4, "vraie_palette": 4, "vraie_face": "A", "nb_lots": 4, "designations": ["B10"], "lots": ["24CH0621537", "24CH0621606", "25CH0272142", "26CH0023192"], "qte": 111.0}, {"Gisement": "ELR1-00403-A", "allée": 2, "palette": 5, "face": "C", "vraie_allée": 4, "vraie_palette": 3, "vraie_face": "A", "nb_lots": 7, "designations": ["B13", "A14"], "lots": ["26CH0094119", "25CH0429083", "26CH0034115", "25CH0445122", "26CH0094119", "25CH0429083", "26CH0034115"], "qte": 233.0}, {"Gisement": "ELR1-00403-B", "allée": 2, "palette": 5, "face": "D", "vraie_allée": 4, "vraie_palette": 3, "vraie_face": "B", "nb_lots": 3, "designations": ["C7"], "lots": ["26CH0134319", "26CH0130315", "26CH0118635"], "qte": 136.0}, {"Gisement": "ELR1-00603-A", "allée": 2, "palette": 6, "face": "A", "vraie_allée": 6, "vraie_palette": 3, "vraie_face": "A", "nb_lots": 3, "designations": ["C13"], "lots": ["25CH0442260", "25CH0177154", "25CH0485132"], "qte": 191.0}, {"Gisement": "ELR1-00201-C", "allée": 2, "palette": 6, "face": "B", "vraie_allée": 2, "vraie_palette": 1, "vraie_face": "C", "nb_lots": 13, "designations": ["A7"], "lots": ["25CH0455136", "24CH00599281", "26CH0060262", "25CH0453230", "25CH0453228", "26CH0028190", "25CH0012193", "25CH0364211", "20CH1085723", "23CH1762568", "25CH0352095", "25CH0109224", "26CH0049388"], "qte": 84.0}, {"Gisement": "ELR1-00404-C", "allée": 2, "palette": 6, "face": "C", "vraie_allée": 4, "vraie_palette": 4, "vraie_face": "C", "nb_lots": 8, "designations": ["C1"], "lots": ["26CH0106472", "25CH0390457", "26CH0111311", "26CH0097239", "26CH0104364", "26CH0140374", "26CH0140392", "26CH0125433"], "qte": 178.0}, {"Gisement": "ELR1-00201-D", "allée": 2, "palette": 6, "face": "D", "vraie_allée": 2, "vraie_palette": 1, "vraie_face": "D", "nb_lots": 2, "designations": ["D2"], "lots": ["26CH0106422", "26CH0108409"], "qte": 257.0}, {"Gisement": "ELR1-00603-D", "allée": 2, "palette": 7, "face": "A", "vraie_allée": 6, "vraie_palette": 3, "vraie_face": "D", "nb_lots": 11, "designations": ["D16", "C16"], "lots": ["26CH0116428", "25CH0096344", "26CH0113292", "25CH0240104", "25CH0005099", "26CH0116432", "26CH0116379", "26CH0036076", "26CH0078149", "24CH0647312", "23CH2042856"], "qte": 556.0}, {"Gisement": "ELR1-00600-A", "allée": 2, "palette": 7, "face": "B", "vraie_allée": 6, "vraie_palette": 0, "vraie_face": "A", "nb_lots": 4, "designations": ["D1", "D3"], "lots": ["25CH0230039", "26CH0097243", "26CH0108421", "26CH0012202"], "qte": 241.0}, {"Gisement": "ELR1-00803-C", "allée": 2, "palette": 7, "face": "C", "vraie_allée": 8, "vraie_palette": 3, "vraie_face": "C", "nb_lots": 1, "designations": ["D15"], "lots": ["25CH0457219"], "qte": 18.0}, {"Gisement": "ELR1-00803-B", "allée": 2, "palette": 7, "face": "D", "vraie_allée": 8, "vraie_palette": 3, "vraie_face": "B", "nb_lots": 5, "designations": ["D14"], "lots": ["26CH0138421", "25CH0487107", "25CH0091338", "26CH0116430", "/"], "qte": 106.0}, {"Gisement": "ELR1-00801-C", "allée": 2, "palette": 8, "face": "A", "vraie_allée": 8, "vraie_palette": 1, "vraie_face": "C", "nb_lots": 2, "designations": ["D7"], "lots": ["26CH0063135", "24CH0572271"], "qte": 10.0}, {"Gisement": "ELR1-00801-D", "allée": 2, "palette": 8, "face": "B", "vraie_allée": 8, "vraie_palette": 1, "vraie_face": "D", "nb_lots": 1, "designations": ["D8"], "lots": ["25CH0369164"], "qte": 125.0}, {"Gisement": "ELR1-00803-A", "allée": 2, "palette": 8, "face": "C", "vraie_allée": 8, "vraie_palette": 3, "vraie_face": "A", "nb_lots": 2, "designations": ["D13"], "lots": ["25CH0175185", "26CH0078203"], "qte": 120.0}, {"Gisement": "ELR1-00802-D", "allée": 2, "palette": 8, "face": "D", "vraie_allée": 8, "vraie_palette": 2, "vraie_face": "D", "nb_lots": 2, "designations": ["D12", "D13"], "lots": ["25CH0425093", "25CH0241005"], "qte": 20.0}, {"Gisement": "ELR1-00802-C", "allée": 2, "palette": 9, "face": "A", "vraie_allée": 8, "vraie_palette": 2, "vraie_face": "C", "nb_lots": 1, "designations": ["D11"], "lots": ["26CH0023202"], "qte": 5.0}, {"Gisement": "ELR1-00603-C", "allée": 2, "palette": 9, "face": "B", "vraie_allée": 6, "vraie_palette": 3, "vraie_face": "C", "nb_lots": 1, "designations": ["C15"], "lots": ["26CH0075106"], "qte": 150.0}, {"Gisement": "ELR1-00403-D", "allée": 2, "palette": 9, "face": "C", "vraie_allée": 4, "vraie_palette": 3, "vraie_face": "D", "nb_lots": 6, "designations": ["B16"], "lots": ["25CH0375630", "26CH0071053", "25CH0374090", "25CH0374091", "26CH0055067", "26CH0068163"], "qte": 179.0}, {"Gisement": "ELR1-00802-B", "allée": 2, "palette": 9, "face": "D", "vraie_allée": 8, "vraie_palette": 2, "vraie_face": "B", "nb_lots": 4, "designations": ["D10"], "lots": ["26CH0110503", "26CH0108414", "26CH0040145", "/"], "qte": 206.0}, {"Gisement": "ELR1-00801-A", "allée": 2, "palette": 10, "face": "A", "vraie_allée": 8, "vraie_palette": 1, "vraie_face": "A", "nb_lots": 3, "designations": ["D5"], "lots": ["26CH0049304", "25CH0483032", "25CH0469120"], "qte": 131.0}, {"Gisement": "ELR1-00801-B", "allée": 2, "palette": 10, "face": "B", "vraie_allée": 8, "vraie_palette": 1, "vraie_face": "B", "nb_lots": 2, "designations": ["D6"], "lots": ["25CH0355087", "26CH0101113"], "qte": 51.0}, {"Gisement": "ELR1-00603-B", "allée": 2, "palette": 10, "face": "C", "vraie_allée": 6, "vraie_palette": 3, "vraie_face": "B", "nb_lots": 1, "designations": ["C14"], "lots": ["25CH0492172"], "qte": 196.0}, {"Gisement": "ELR1-00400-A", "allée": 2, "palette": 10, "face": "D", "vraie_allée": 4, "vraie_palette": 0, "vraie_face": "A", "nb_lots": 1, "designations": ["C8"], "lots": ["25CH0479179"], "qte": 28.0}, {"Gisement": "ELR1-00401-A", "allée": 2, "palette": 11, "face": "A", "vraie_allée": 4, "vraie_palette": 1, "vraie_face": "A", "nb_lots": 1, "designations": ["B2"], "lots": ["24CH0474498"], "qte": 16.0}, {"Gisement": "ELR1-00601-D", "allée": 2, "palette": 11, "face": "B", "vraie_allée": 6, "vraie_palette": 1, "vraie_face": "D", "nb_lots": 3, "designations": ["D4"], "lots": ["26CH0073120", "26CH0078151", "26CH0101118"], "qte": 64.0}, {"Gisement": "ELR1-00404-B", "allée": 2, "palette": 11, "face": "C", "vraie_allée": 4, "vraie_palette": 4, "vraie_face": "B", "nb_lots": 2, "designations": ["B1"], "lots": ["26CH0060258", "25CH020042"], "qte": 111.0}, {"Gisement": "ELR1-00203-C", "allée": 2, "palette": 11, "face": "D", "vraie_allée": 2, "vraie_palette": 3, "vraie_face": "C", "nb_lots": 5, "designations": ["A15"], "lots": ["26CH0088232", "25CH0492173", "26CH0060271", "26CH0040486", "25CH0418174"], "qte": 337.0}, {"Gisement": "ELR1-00403-C", "allée": 2, "palette": 12, "face": "A", "vraie_allée": 4, "vraie_palette": 3, "vraie_face": "C", "nb_lots": 4, "designations": ["B15"], "lots": ["26CH0073110", "25CH0487113", "26CH0071055", "/"], "qte": 180.0}, {"Gisement": "ELR1-00802-A", "allée": 2, "palette": 12, "face": "B", "vraie_allée": 8, "vraie_palette": 2, "vraie_face": "A", "nb_lots": 4, "designations": ["D9"], "lots": ["25CH0421037", "26CH0023197", "25CH0173209", "26CH0012162"], "qte": 115.0}, {"Gisement": "ELR1-00203-B", "allée": 2, "palette": 12, "face": "C", "vraie_allée": 2, "vraie_palette": 3, "vraie_face": "B", "nb_lots": 4, "designations": ["A14"], "lots": ["25CH0492174", "26CH0094114", "26CH0071071", "260071057"], "qte": 284.0}, {"Gisement": "ELR1-00203-D", "allée": 2, "palette": 12, "face": "D", "vraie_allée": 2, "vraie_palette": 3, "vraie_face": "D", "nb_lots": 2, "designations": ["A16"], "lots": ["24CH0333351", "25CH0477186"], "qte": 13.0}, {"Gisement": "ELR1-00601-B", "allée": 2, "palette": 13, "face": "A", "vraie_allée": 6, "vraie_palette": 1, "vraie_face": "B", "nb_lots": 1, "designations": ["C06"], "lots": ["/"], "qte": 0.0}];
+
+// Attribution d'un identifiant interne stable (utilisé pour retrouver/éditer un emplacement)
+// puis remise à zéro des quantités et des codes Gisement : ce fichier devient un modèle vierge
+// que l'équipe complète elle-même après le nouvel inventaire (toutes les options d'édition restent actives).
+DATA.forEach((d, i) => { d.id = "r" + i; d.Gisement = ""; d.qte = 0; d.lots = ["/"]; d.nb_lots = 0; });
+
+const allees = [2];
+let palettes = Array.from({length: Math.ceil(DATA.length / 4)}, (_, i) => i); // toutes les palettes regroupées dans l'allée 2
+const faces = ['A', 'B', 'C', 'D'];
+
+// Snapshot des données d'origine (export du 06/05/2026), pour pouvoir réinitialiser
+const DEFAULT_DATA = JSON.parse(JSON.stringify(DATA));
+const DEFAULT_IMPORT_INFO = 'Modèle vierge — emplacements et quantités à renseigner (structure basée sur l\'export du 06/05/2026)';
+
+// Build lookup
+const lookup = {};
+DATA.forEach(d => { lookup[d.id] = d; });
+
+function findEntry(id) {
+  return DATA.find(d => d.id === id);
+}
+
+// Libellé affiché pour le Gisement : si non renseigné, on l'indique clairement
+function gisementLabel(d) {
+  return d.Gisement ? d.Gisement : '⚠️ À renseigner';
+}
+
+function byKey(a, p, f) {
+  return DATA.find(d => d.allée === a && d.palette === p && d.face === f) || null;
+}
+
+function densityClass(nb) {
+  if (!nb) return 'density-0';
+  if (nb <= 3) return 'density-1';
+  if (nb <= 6) return 'density-2';
+  if (nb <= 10) return 'density-3';
+  if (nb <= 15) return 'density-4';
+  return 'density-5';
+}
+
+function renderWarehouse(filter = '', alleeFilter = '') {
+  const wh = document.getElementById('warehouse');
+  wh.innerHTML = '';
+
+  const searchLow = filter.toLowerCase();
+
+  // Find matching gisements
+  let matchSet = new Set();
+  if (searchLow) {
+    DATA.forEach(d => {
+      const hay = [d.Gisement, ...d.designations, ...d.lots].join(' ').toLowerCase();
+      if (hay.includes(searchLow)) matchSet.add(d.id);
+    });
+  }
+
+  let totalLots = 0, totalQte = 0, totalEmpl = 0;
+
+  allees.forEach(a => {
+    if (alleeFilter && String(a) !== alleeFilter) return;
+
+    const alleData = DATA.filter(d => d.allée === a);
+    if (alleData.length === 0) return;
+
+    const section = document.createElement('div');
+    section.className = 'allee-section';
+
+    const alleLots = alleData.reduce((s, d) => s + d.nb_lots, 0);
+    const alleQte = alleData.reduce((s, d) => s + (d.qte || 0), 0);
+    totalLots += alleLots; totalQte += alleQte; totalEmpl += alleData.length;
+
+    section.innerHTML = `
+      <div class="allee-header">
+        <div class="allee-title">🏗 Allée ${a}</div>
+        <div class="allee-stats">${alleData.length} emplacements · ${alleLots} lots · ${Math.round(alleQte)} unités</div>
+      </div>
+      <div class="allee-body" id="allee-body-${a}"></div>
+    `;
+    wh.appendChild(section);
+
+    const body = section.querySelector(`#allee-body-${a}`);
+
+    palettes.forEach(p => {
+      const hasAny = faces.some(f => byKey(a, p, f));
+      if (!hasAny) return;
+
+      const group = document.createElement('div');
+      group.className = 'palette-group';
+
+      const label = document.createElement('div');
+      label.className = 'palette-label';
+      label.textContent = p === 0 ? `P0` : `P${p}`;
+      group.appendChild(label);
+
+      const inner = document.createElement('div');
+      inner.className = 'palette-inner';
+
+      faces.forEach(f => {
+        const d = byKey(a, p, f);
+        const cell = document.createElement('div');
+        cell.className = 'face-cell';
+
+        if (!d) {
+          cell.classList.add('empty');
+          cell.innerHTML = `<span style="font-size:0.6rem;color:#333;text-align:center;margin:auto">${f}</span>`;
+        } else {
+          cell.classList.add(densityClass(d.nb_lots));
+          cell.dataset.id = d.id;
+
+          if (searchLow) {
+            if (matchSet.has(d.id)) {
+              cell.classList.add('highlighted');
+            } else {
+              cell.classList.add('dimmed');
+            }
+          }
+
+          const desig = d.designations.filter(x => x !== '/').join(', ') || '—';
+          let lines = [`<div class="face-desig" style="text-align:center">${desig}</div>`];
+          if (d.Gisement) lines.push(`<div class="face-id">${d.Gisement.replace('ELR1-','')}</div>`);
+          if (d.nb_lots > 0) lines.push(`<div class="face-lots">${d.nb_lots} lot${d.nb_lots > 1 ? 's' : ''}</div>`);
+          if (d.qte) lines.push(`<div class="face-qte">${Math.round(d.qte)} u.</div>`);
+          cell.innerHTML = lines.join('');
+          cell.style.justifyContent = lines.length > 1 ? 'space-between' : 'center';
+          cell.title = '➕ Cliquer pour renseigner emplacement / lot / quantité';
+          cell.addEventListener('click', () => openModal(d));
+        }
+
+        inner.appendChild(cell);
+      });
+
+      group.appendChild(inner);
+      body.appendChild(group);
+    });
+  });
+
+  // Stats
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat">📦 Emplacements : <strong>${totalEmpl}</strong></div>
+    <div class="stat">🔢 Total lots : <strong>${totalLots}</strong></div>
+    <div class="stat">📊 Total unités : <strong>${Math.round(totalQte)}</strong></div>
+    ${searchLow ? `<div class="stat">🔍 Résultats : <strong>${matchSet.size}</strong></div>` : ''}
+  `;
+}
+
+// ---------- Vue Inventaire par palette ----------
+
+let currentView = 'carte';
+
+function switchView(view) {
+  currentView = view;
+  document.getElementById('tabCarte').classList.toggle('active', view === 'carte');
+  document.getElementById('tabInventaire').classList.toggle('active', view === 'inventaire');
+  document.getElementById('tabQR').classList.toggle('active', view === 'qr');
+  document.getElementById('warehouse').style.display = view === 'carte' ? '' : 'none';
+  document.getElementById('inventory').style.display = view === 'inventaire' ? '' : 'none';
+  document.getElementById('qrView').style.display = view === 'qr' ? '' : 'none';
+  refreshView();
+}
+
+// Rafraîchit la vue actuellement affichée (carte ou inventaire) avec les filtres en cours
+function refreshView() {
+  const search = document.getElementById('searchInput').value;
+  const allee = document.getElementById('alleeFilter').value;
+  if (currentView === 'inventaire') {
+    renderInventory(search);
+  } else if (currentView === 'qr') {
+    renderQRLabels(document.getElementById('qrSearch') ? document.getElementById('qrSearch').value : '');
+  } else {
+    renderWarehouse(search, allee);
+  }
+}
+
+// Tri naturel des désignations : A5 < A11, B1 < B2 < ... < B16, etc.
+function naturalCompare(a, b) {
+  const re = /^([A-Za-z]*)(\d*)$/;
+  const ma = a.match(re), mb = b.match(re);
+  if (ma && mb) {
+    if (ma[1] !== mb[1]) return ma[1].localeCompare(mb[1]);
+    const na = parseInt(ma[2] || '0', 10), nb = parseInt(mb[2] || '0', 10);
+    return na - nb;
+  }
+  return a.localeCompare(b);
+}
+
+function renderInventory(filter = '') {
+  const container = document.getElementById('inventory');
+  container.innerHTML = '';
+
+  const searchLow = (filter || '').toLowerCase();
+
+  // Regroupement par désignation (nom de palette, ex: A5, B12, ...)
+  const groups = new Map();
+  DATA.forEach(d => {
+    const desigs = d.designations.filter(x => x !== '/');
+    const keys = desigs.length ? desigs : ['(sans désignation)'];
+    keys.forEach(k => {
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(d);
+    });
+  });
+
+  // Tri des clés : (sans désignation) à la fin, sinon tri naturel
+  const keys = [...groups.keys()].sort((a, b) => {
+    if (a === '(sans désignation)') return 1;
+    if (b === '(sans désignation)') return -1;
+    return naturalCompare(a, b);
+  });
+
+  let shownCount = 0;
+  let totalQte = 0, totalLots = 0, totalEmpl = 0;
+
+  keys.forEach(key => {
+    const entries = groups.get(key);
+
+    // Filtrage par recherche (sur le nom de palette, le gisement, ou les lots)
+    let visibleEntries = entries;
+    if (searchLow) {
+      visibleEntries = entries.filter(d => {
+        const hay = [key, d.Gisement, ...d.lots].join(' ').toLowerCase();
+        return hay.includes(searchLow);
+      });
+      if (visibleEntries.length === 0) return;
+    }
+
+    shownCount++;
+    const groupQte = entries.reduce((s, d) => s + (d.qte || 0), 0);
+    const groupLots = entries.reduce((s, d) => s + d.nb_lots, 0);
+    totalQte += groupQte; totalLots += groupLots; totalEmpl += entries.length;
+
+    const card = document.createElement('div');
+    card.className = 'inv-card';
+
+    const emplHtml = visibleEntries.map(d => {
+      const lotsHtml = d.lots.filter(l => l !== '/').map(l => `<span class="lot-tag">${escapeHtml(l)}</span>`).join('');
+      return `
+        <div class="inv-empl">
+          <div class="inv-empl-top">
+            ${d.Gisement
+              ? `<span class="inv-empl-gisement">${d.Gisement}</span>`
+              : `<span class="inv-empl-gisement" style="color:#888;font-weight:normal">➕ Cliquer pour renseigner l'emplacement, le lot et la quantité</span>`}
+            ${d.qte ? `<span class="inv-empl-qte">${Math.round(d.qte)} u.</span>` : ''}
+            ${d.nb_lots > 0 ? `<span class="inv-meta">${d.nb_lots} lot${d.nb_lots > 1 ? 's' : ''}</span>` : ''}
+          </div>
+          ${lotsHtml ? `<div class="inv-empl-lots lot-list">${lotsHtml}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="inv-card-header">
+        <span class="inv-palette-name">${key === '(sans désignation)' ? '🏷️ Sans désignation' : '🏷️ Palette ' + escapeHtml(key)}</span>
+        <span class="inv-meta">${entries.length} emplacement${entries.length > 1 ? 's' : ''} · ${groupLots} lot${groupLots > 1 ? 's' : ''} · ${Math.round(groupQte)} unités</span>
+      </div>
+      <div class="inv-empl-list">${emplHtml}</div>
+    `;
+    card.querySelectorAll('.inv-empl').forEach((el, i) => {
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', () => openModal(visibleEntries[i]));
+    });
+
+    container.appendChild(card);
+  });
+
+  if (shownCount === 0) {
+    container.innerHTML = '<div class="mvt-empty" style="font-size:0.9rem;padding:30px">Aucun résultat pour cette recherche.</div>';
+  }
+
+  // Stats (réutilise la barre de stats commune)
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat">🏷️ Palettes : <strong>${shownCount}</strong></div>
+    <div class="stat">📦 Emplacements : <strong>${totalEmpl}</strong></div>
+    <div class="stat">🔢 Total lots : <strong>${totalLots}</strong></div>
+    <div class="stat">📊 Total unités : <strong>${Math.round(totalQte)}</strong></div>
+  `;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function openModal(d) {
+  window.__currentId = d.id;
+  renderModalView(d);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function renderModalView(d) {
+  document.getElementById('modalTitle').textContent = gisementLabel(d);
+  const desig = d.designations.filter(x => x !== '/').join(', ') || '—';
+  const lotsHtml = d.lots.filter(l => l !== '/').map(l => `<span class="lot-tag">${escapeHtml(l)}</span>`).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-row"><span class="modal-key">Désignation</span><span class="modal-val">${escapeHtml(desig)}</span></div>
+    <div class="modal-row"><span class="modal-key">Allée d'origine</span><span class="modal-val">${d.vraie_allée}</span></div>
+    <div class="modal-row"><span class="modal-key">Palette d'origine</span><span class="modal-val">${d.vraie_palette}</span></div>
+    <div class="modal-row"><span class="modal-key">Face d'origine</span><span class="modal-val">${d.vraie_face}</span></div>
+    <div class="modal-row"><span class="modal-key">Nb lots</span><span class="modal-val">${d.nb_lots}</span></div>
+    <div class="modal-row"><span class="modal-key">Quantité totale</span><span class="modal-val">${d.qte ? Math.round(d.qte) + ' unités' : '—'}</span></div>
+    <hr class="modal-divider">
+    <div class="modal-key" style="margin-bottom:6px">Numéros de lots :</div>
+    <div class="lot-list">${lotsHtml || '<span style="color:#666;font-size:0.8rem">Aucun lot renseigné</span>'}</div>
+    <hr class="modal-divider">
+    <div class="modal-key" style="margin-bottom:6px">📦 Entrée / Sortie de quantité :</div>
+    <div class="mvt-form">
+      <select id="mvtType">
+        <option value="entree">➕ Entrée</option>
+        <option value="sortie">➖ Sortie</option>
+      </select>
+      <input type="number" id="mvtQte" class="mvt-qte" placeholder="Quantité" min="0" step="0.01">
+      <input type="date" id="mvtDate" class="mvt-date" value="${todayISO()}">
+      <input type="text" id="mvtComment" class="mvt-comment" placeholder="Commentaire (optionnel)">
+      <button class="mvt-btn" id="mvtAddBtn">Enregistrer</button>
+    </div>
+    <div class="mvt-list" id="mvtList">${renderMvtList(d)}</div>
+    <hr class="modal-divider">
+    <div class="modal-actions">
+      <button class="import-btn" id="editBtn">${d.Gisement ? '✏️ Modifier' : '➕ Renseigner emplacement / lot / quantité'}</button>
+      <button class="reset-btn" id="deleteBtn">🗑️ Supprimer cet emplacement</button>
+    </div>
+  `;
+  document.getElementById('editBtn').addEventListener('click', () => renderModalEdit(d.id));
+  document.getElementById('deleteBtn').addEventListener('click', () => deleteGisement(d.id));
+  document.getElementById('mvtAddBtn').addEventListener('click', () => addMouvement(d.id));
+  document.querySelectorAll('#mvtList .mvt-remove').forEach(el => {
+    el.addEventListener('click', () => removeMouvement(d.id, el.dataset.idx));
+  });
+}
+
+// Renvoie la date du jour au format YYYY-MM-DD (pour input[type=date])
+function todayISO() {
+  const now = new Date();
+  return now.toISOString().slice(0, 10);
+}
+
+// Convertit YYYY-MM-DD en DD/MM/YYYY pour l'affichage
+function isoToDisplay(iso) {
+  const [y, m, dd] = iso.split('-');
+  return `${dd}/${m}/${y}`;
+}
+
+function renderMvtList(d) {
+  const mvts = (d.mouvements || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  if (mvts.length === 0) {
+    return '<div class="mvt-empty">Aucun mouvement enregistré</div>';
+  }
+  return mvts.map(m => {
+    const realIdx = (d.mouvements || []).indexOf(m);
+    const sign = m.type === 'entree' ? '+' : '-';
+    return `<div class="mvt-item">
+      <span class="mvt-type ${m.type}">${m.type === 'entree' ? 'Entrée' : 'Sortie'}</span>
+      <span class="mvt-date">${isoToDisplay(m.date)}</span>
+      <span class="mvt-qty">${sign}${m.qte}</span>
+      <span class="mvt-cmt">${escapeHtml(m.comment || '')}</span>
+      <span class="mvt-remove" data-idx="${realIdx}" title="Supprimer ce mouvement">✕</span>
+    </div>`;
+  }).join('');
+}
+
+async function addMouvement(id) {
+  const d = findEntry(id);
+  if (!d) return;
+
+  const type = document.getElementById('mvtType').value;
+  const qteVal = parseFloat(document.getElementById('mvtQte').value);
+  const date = document.getElementById('mvtDate').value;
+  const comment = document.getElementById('mvtComment').value.trim();
+
+  if (isNaN(qteVal) || qteVal <= 0) {
+    alert("Veuillez saisir une quantité valide (> 0).");
+    return;
+  }
+  if (!date) {
+    alert("Veuillez saisir une date.");
+    return;
+  }
+
+  if (!d.mouvements) d.mouvements = [];
+  d.mouvements.push({ type, qte: Math.round(qteVal * 100) / 100, date, comment });
+
+  // Mise à jour de la quantité totale
+  const delta = type === 'entree' ? qteVal : -qteVal;
+  d.qte = Math.round((d.qte + delta) * 100) / 100;
+  if (d.qte < 0) d.qte = 0;
+
+  refreshView();
+  updateQcBadge(runQualityCheck(DATA));
+  renderModalView(d);
+  await saveSharedData(DATA, document.getElementById('importInfo').textContent);
+}
+
+async function removeMouvement(id, idx) {
+  const d = findEntry(id);
+  if (!d || !d.mouvements) return;
+  idx = parseInt(idx, 10);
+  const m = d.mouvements[idx];
+  if (!m) return;
+  if (!confirm(`Supprimer ce mouvement (${m.type === 'entree' ? 'Entrée' : 'Sortie'} de ${m.qte} le ${isoToDisplay(m.date)}) ?\nLa quantité totale sera recalculée.`)) return;
+
+  // Annule l'effet du mouvement sur la quantité totale
+  const delta = m.type === 'entree' ? -m.qte : m.qte;
+  d.qte = Math.round((d.qte + delta) * 100) / 100;
+  if (d.qte < 0) d.qte = 0;
+
+  d.mouvements.splice(idx, 1);
+
+  refreshView();
+  updateQcBadge(runQualityCheck(DATA));
+  renderModalView(d);
+  await saveSharedData(DATA, document.getElementById('importInfo').textContent);
+}
+
+function renderModalEdit(id) {
+  const d = findEntry(id);
+  if (!d) return;
+  const desigVal = d.designations.filter(x => x !== '/').join(', ');
+  const lotsArr = d.lots.filter(l => l !== '/');
+
+  document.getElementById('modalTitle').textContent = `${gisementLabel(d)} — édition`;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-row"><span class="modal-key">Gisement</span>
+      <input type="text" id="editGisement" class="qc-edit-input" value="${escapeHtml(d.Gisement)}" placeholder="ex : ELR1-00205-A">
+    </div>
+    <div class="modal-row"><span class="modal-key">Désignation</span>
+      <input type="text" id="editDesig" class="qc-edit-input" value="${escapeHtml(desigVal)}" placeholder="ex : A5, B12">
+    </div>
+    <div class="modal-row"><span class="modal-key">Quantité</span>
+      <input type="number" id="editQte" class="qc-edit-input" value="${d.qte}" step="0.01">
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-key" style="margin-bottom:6px">Numéros de lots :</div>
+    <div class="lot-list" id="editLotList">
+      ${lotsArr.map(l => `<span class="lot-tag editable">${escapeHtml(l)}<span class="lot-remove">✕</span></span>`).join('')}
+    </div>
+    <div style="display:flex; gap:6px; margin-top:8px;">
+      <input type="text" id="newLotInput" class="qc-edit-input" placeholder="Ajouter un n° de lot">
+      <button class="add-btn" id="addLotBtn">+ Ajouter</button>
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-actions">
+      <button class="qc-btn ok" id="saveEditBtn">💾 Enregistrer</button>
+      <button class="import-btn" id="cancelEditBtn">Annuler</button>
+    </div>
+  `;
+
+  document.querySelectorAll('#editLotList .lot-remove').forEach(el => {
+    el.addEventListener('click', () => el.closest('.lot-tag').remove());
+  });
+
+  document.getElementById('addLotBtn').addEventListener('click', () => {
+    const input = document.getElementById('newLotInput');
+    const val = input.value.trim();
+    if (!val) return;
+    const tag = document.createElement('span');
+    tag.className = 'lot-tag editable';
+    tag.innerHTML = `${escapeHtml(val)}<span class="lot-remove">✕</span>`;
+    tag.querySelector('.lot-remove').addEventListener('click', () => tag.remove());
+    document.getElementById('editLotList').appendChild(tag);
+    input.value = '';
+    input.focus();
+  });
+
+  document.getElementById('newLotInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('addLotBtn').click(); }
+  });
+
+  document.getElementById('saveEditBtn').addEventListener('click', () => saveEdit(id));
+  document.getElementById('cancelEditBtn').addEventListener('click', () => renderModalView(findEntry(id)));
+}
+
+async function saveEdit(id) {
+  const d = findEntry(id);
+  if (!d) return;
+
+  const gisementVal = document.getElementById('editGisement').value.trim().toUpperCase();
+  const desigVal = document.getElementById('editDesig').value.trim();
+  const qteVal = parseFloat(document.getElementById('editQte').value);
+  const lots = [...document.querySelectorAll('#editLotList .lot-tag')]
+    .map(el => el.textContent.replace('✕', '').trim())
+    .filter(Boolean);
+
+  d.Gisement = gisementVal;
+  d.designations = desigVal ? desigVal.split(',').map(s => s.trim()).filter(Boolean) : ['/'];
+  if (d.designations.length === 0) d.designations = ['/'];
+  d.qte = isNaN(qteVal) ? 0 : Math.round(qteVal * 100) / 100;
+  d.lots = lots.length ? lots : ['/'];
+  d.nb_lots = lots.length;
+
+  refreshView();
+  updateQcBadge(runQualityCheck(DATA));
+  renderModalView(d);
+  await saveSharedData(DATA, document.getElementById('importInfo').textContent);
+}
+
+async function deleteGisement(id) {
+  const d = findEntry(id);
+  if (!d) return;
+  if (!confirm(`Supprimer définitivement l'emplacement ${gisementLabel(d)} ?\nCette action est partagée avec tous les utilisateurs.`)) return;
+  const idx = DATA.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  DATA.splice(idx, 1);
+  closeModal();
+
+  document.getElementById('countBadge').textContent = `${DATA.length} emplacements`;
+  refreshView();
+  updateQcBadge(runQualityCheck(DATA));
+  await saveSharedData(DATA, document.getElementById('importInfo').textContent);
+}
+
+async function addNewGisement() {
+  const gisement = (prompt("Code Gisement (ex : ELR1-00205-A) :") || '').trim().toUpperCase();
+  if (!gisement) return;
+  if (!/^ELR1-\d{5,6}-[A-D]$/.test(gisement)) {
+    if (!confirm(`Le format "${gisement}" ne ressemble pas à un code habituel (ex: ELR1-00205-A). Continuer quand même ?`)) return;
+  }
+  if (DATA.some(d => d.Gisement === gisement)) {
+    alert("Ce code Gisement existe déjà.");
+    return;
+  }
+
+  const { allee, palette, face } = parseGisement(gisement);
+  const desigInput = prompt("Désignation (ex : A5), laisser vide si aucune :", "") || '';
+  const qteInput = prompt("Quantité totale :", "0") || '0';
+  const qte = parseFloat(qteInput.replace(',', '.'));
+
+  const idx = DATA.length;
+  DATA.push({
+    id: 'n' + Date.now(),
+    Gisement: gisement,
+    allée: 2,
+    palette: Math.floor(idx / 4),
+    face: faces[idx % 4],
+    vraie_allée: allee,
+    vraie_palette: palette,
+    vraie_face: face,
+    nb_lots: 0,
+    designations: desigInput.trim() ? desigInput.split(',').map(s => s.trim()).filter(Boolean) : ['/'],
+    lots: ['/'],
+    qte: isNaN(qte) ? 0 : Math.round(qte * 100) / 100
+  });
+
+  palettes = Array.from({ length: Math.ceil(DATA.length / 4) }, (_, i) => i);
+  document.getElementById('countBadge').textContent = `${DATA.length} emplacements`;
+  refreshView();
+  updateQcBadge(runQualityCheck(DATA));
+  await saveSharedData(DATA, document.getElementById('importInfo').textContent);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+// ---------- Contrôle qualité ----------
+
+// Format attendu d'un numéro de lot : 2 chiffres (année) + 2 lettres + 7 chiffres, ex: 25CH0090107
+const LOT_REGEX = /^\d{2}[A-Z]{2}\d{7}$/;
+
+function runQualityCheck(data) {
+  const issues = {
+    lotFormat: [],
+    lotDupInGisement: [],
+    lotDupCross: [],
+    gisementFormat: [],
+    noGisement: [],
+    noDesignation: [],
+    noQte: []
+  };
+
+  const lotLocations = new Map();
+
+  data.forEach(d => {
+    // Gisement non renseigné, ou format du code (corps numérique attendu sur 5 chiffres)
+    if (!d.Gisement) {
+      issues.noGisement.push({
+        id: d.id,
+        designations: d.designations.filter(x => x !== '/').join(', ') || '—',
+        nb_lots: d.nb_lots
+      });
+    } else {
+      const body = d.Gisement.replace('ELR1-', '');
+      const sep = body.lastIndexOf('-');
+      const bodyNum = body.substring(0, sep);
+      if (bodyNum.length !== 5) {
+        issues.gisementFormat.push({
+          gisement: d.Gisement,
+          detail: `Code sur ${bodyNum.length} chiffres au lieu de 5`
+        });
+      }
+    }
+
+    // Désignation manquante
+    if (!d.designations || d.designations.length === 0 || (d.designations.length === 1 && d.designations[0] === '/')) {
+      issues.noDesignation.push({ gisement: gisementLabel(d) });
+    }
+
+    // Quantité nulle ou manquante
+    if (!d.qte) {
+      issues.noQte.push({ gisement: gisementLabel(d), nb_lots: d.nb_lots });
+    }
+
+    // Lots : format + doublons internes
+    const seenInGisement = new Set();
+    d.lots.filter(l => l !== '/').forEach(lot => {
+      if (!LOT_REGEX.test(lot)) {
+        issues.lotFormat.push({ gisement: gisementLabel(d), lot });
+      }
+      if (seenInGisement.has(lot)) {
+        issues.lotDupInGisement.push({ gisement: gisementLabel(d), lot });
+      }
+      seenInGisement.add(lot);
+
+      if (!lotLocations.has(lot)) lotLocations.set(lot, []);
+      lotLocations.get(lot).push(gisementLabel(d));
+    });
+  });
+
+  // Doublons entre gisements différents
+  lotLocations.forEach((gisements, lot) => {
+    const unique = [...new Set(gisements)];
+    if (unique.length > 1) {
+      issues.lotDupCross.push({ lot, gisements: unique });
+    }
+  });
+
+  return issues;
+}
+
+function qcTotal(issues) {
+  return Object.values(issues).reduce((s, arr) => s + arr.length, 0);
+}
+
+function updateQcBadge(issues) {
+  const total = qcTotal(issues);
+  const btn = document.getElementById('qcBtn');
+  const count = document.getElementById('qcCount');
+  count.textContent = total;
+  btn.classList.toggle('has-issues', total > 0);
+  btn.classList.toggle('ok', total === 0);
+  window.__qcIssues = issues;
+}
+
+const QC_LABELS = {
+  noGisement: '📍 Emplacement (gisement) non renseigné',
+  gisementFormat: '📦 Codes Gisement au format non standard',
+  noDesignation: '🏷️ Désignation manquante',
+  noQte: '⚖️ Quantité nulle ou manquante',
+  lotFormat: '🔢 Numéros de lot au format inattendu',
+  lotDupInGisement: '🔁 Lots dupliqués dans un même gisement',
+  lotDupCross: '⚠️ Lots présents dans plusieurs gisements'
+};
+
+function renderQcItem(category, item) {
+  switch (category) {
+    case 'noGisement':
+      return `<div class="qc-item"><span class="qc-gisement">${escapeHtml(item.designations)}</span><span>${item.nb_lots} lot(s) — emplacement à renseigner</span></div>`;
+    case 'gisementFormat':
+      return `<div class="qc-item"><span class="qc-gisement">${item.gisement}</span><span>${item.detail}</span></div>`;
+    case 'noDesignation':
+      return `<div class="qc-item"><span class="qc-gisement">${item.gisement}</span><span>Aucune désignation renseignée</span></div>`;
+    case 'noQte':
+      return `<div class="qc-item"><span class="qc-gisement">${item.gisement}</span><span>${item.nb_lots} lot(s), quantité totale = 0</span></div>`;
+    case 'lotFormat':
+      return `<div class="qc-item"><span class="qc-gisement">${item.gisement}</span><span class="qc-lot">${item.lot}</span></div>`;
+    case 'lotDupInGisement':
+      return `<div class="qc-item"><span class="qc-gisement">${item.gisement}</span><span class="qc-lot">${item.lot}</span></div>`;
+    case 'lotDupCross':
+      return `<div class="qc-item"><span class="qc-lot">${item.lot}</span><span class="qc-gisement">${item.gisements.join(', ')}</span></div>`;
+  }
+  return '';
+}
+
+function openQualityModal() {
+  const issues = window.__qcIssues || runQualityCheck(DATA);
+  const body = document.getElementById('qcModalBody');
+  const total = qcTotal(issues);
+
+  if (total === 0) {
+    body.innerHTML = `<div class="qc-empty">✅ Aucune anomalie détectée sur les ${DATA.length} emplacements.</div>`;
+  } else {
+    let html = `<div style="font-size:0.8rem;color:#aaa;margin-bottom:14px">${total} anomalie(s) détectée(s) sur ${DATA.length} emplacements.</div>`;
+    Object.keys(QC_LABELS).forEach(cat => {
+      const items = issues[cat];
+      if (!items || items.length === 0) return;
+      html += `<div class="qc-group">
+        <div class="qc-group-title">${QC_LABELS[cat]} <span class="qc-group-count">${items.length}</span></div>
+        ${items.map(it => renderQcItem(cat, it)).join('')}
+      </div>`;
+    });
+    body.innerHTML = html;
+  }
+
+  document.getElementById('qcModalOverlay').classList.add('open');
+}
+
+function closeQualityModal() {
+  document.getElementById('qcModalOverlay').classList.remove('open');
+}
+
+document.getElementById('qcModalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('qcModalOverlay')) closeQualityModal();
+});
+
+let debounce;
+document.getElementById('searchInput').addEventListener('input', e => {
+  clearTimeout(debounce);
+  debounce = setTimeout(() => refreshView(), 150);
+});
+
+document.getElementById('alleeFilter').addEventListener('change', () => {
+  refreshView();
+});
+
+// ---------- Import d'un nouvel export Excel ----------
+
+// Déduit l'allée / palette / face d'ORIGINE à partir du code Gisement réel
+// (ex: "ELR1-00401-D" -> allée 4, palette 1, face D ; "ELR1-006004-D" -> allée 6, palette 4, face D)
+function parseGisement(gisement) {
+  const body = gisement.replace('ELR1-', '');
+  const sep = body.lastIndexOf('-');
+  const bodyNum = body.substring(0, sep);
+  const face = body.substring(sep + 1);
+  let allee = null, palette = null;
+  if (bodyNum.length === 5) {
+    allee = parseInt(bodyNum[2], 10);
+    palette = parseInt(bodyNum.substring(3, 5), 10);
+  } else if (bodyNum.length === 6) {
+    allee = parseInt(bodyNum[2], 10);
+    palette = parseInt(bodyNum.substring(4, 6), 10);
+  }
+  return { allee, palette, face };
+}
+
+// Reconstruit le tableau DATA à partir des lignes brutes (Désignation, Lot, Quantité, Gisement, Date)
+function buildDataFromRows(rows) {
+  const groups = new Map();
+  let maxDate = null;
+
+  rows.forEach(r => {
+    const desig = r[0], lot = r[1], qte = r[2], gisement = r[3], date = r[4];
+    if (!gisement) return;
+
+    if (!groups.has(gisement)) groups.set(gisement, { designations: [], lots: [], qte: 0 });
+    const g = groups.get(gisement);
+
+    if (desig && desig !== '/' && !g.designations.includes(desig)) g.designations.push(desig);
+    if (lot) g.lots.push(String(lot));
+    if (qte) g.qte += Number(qte) || 0;
+
+    if (date) {
+      const dt = (date instanceof Date) ? date : new Date(date);
+      if (!isNaN(dt) && (!maxDate || dt > maxDate)) maxDate = dt;
+    }
+  });
+
+  const data = [];
+  let idx = 0;
+  groups.forEach((g, gisement) => {
+    const { allee, palette, face } = parseGisement(gisement);
+    data.push({
+      id: 'i' + idx,
+      Gisement: gisement,
+      allée: 2,
+      palette: Math.floor(idx / 4),
+      face: faces[idx % 4],
+      vraie_allée: allee,
+      vraie_palette: palette,
+      vraie_face: face,
+      nb_lots: g.lots.length,
+      designations: g.designations.length ? g.designations : ['/'],
+      lots: g.lots.length ? g.lots : ['/'],
+      qte: Math.round(g.qte * 100) / 100
+    });
+    idx++;
+  });
+
+  return { data, maxDate };
+}
+
+function formatDate(d) {
+  if (!d) return null;
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${d.getFullYear()}`;
+}
+
+// Applique un nouveau jeu de données (import, données partagées, ou réinitialisation)
+function applyData(data, importInfoText) {
+  DATA = data;
+  palettes = Array.from({ length: Math.ceil(DATA.length / 4) }, (_, i) => i);
+
+  document.getElementById('countBadge').textContent = `${DATA.length} emplacements`;
+  document.getElementById('importInfo').textContent = importInfoText || '';
+
+  document.getElementById('searchInput').value = '';
+  document.getElementById('alleeFilter').value = '';
+  refreshView();
+  updateQcBadge(runQualityCheck(DATA));
+}
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async evt => {
+    try {
+      const wb = XLSX.read(evt.target.result, { type: 'array', cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+      // La ligne 1 est un titre, la ligne 2 contient les en-têtes : on commence à la ligne 3
+      const dataRows = rows.slice(2).filter(r => r && r[3]);
+
+      const { data, maxDate } = buildDataFromRows(dataRows);
+      if (data.length === 0) {
+        alert("Aucune ligne valide trouvée dans ce fichier. Vérifiez que la colonne 'Gisement' est bien la 4e colonne.");
+        return;
+      }
+
+      const dateTxt = formatDate(maxDate);
+      const importInfoText = dateTxt
+        ? `Données du ${dateTxt} — importé depuis "${file.name}"`
+        : `Importé depuis "${file.name}"`;
+
+      applyData(data, importInfoText);
+      await saveSharedData(data, importInfoText);
+    } catch (err) {
+      alert("Erreur lors de la lecture du fichier : " + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+// ---------- Persistance / partage ----------
+
+async function saveSharedData(data, importInfoText) {
+  if (!window.storage) return; // pas d'environnement de stockage disponible
+  try {
+    await window.storage.set('warehouse-data', JSON.stringify({ data, importInfo: importInfoText }), true);
+  } catch (err) {
+    console.error('Erreur lors de la sauvegarde partagée :', err);
+    document.getElementById('importInfo').textContent += ' (⚠️ non sauvegardé pour les autres utilisateurs)';
+  }
+}
+
+async function loadSharedData() {
+  if (!window.storage) return; // fichier ouvert hors environnement Claude : pas de partage possible
+  document.getElementById('importInfo').textContent = '⏳ Chargement des données partagées…';
+  try {
+    const result = await window.storage.get('warehouse-data', true);
+    if (result && result.value) {
+      const saved = JSON.parse(result.value);
+      applyData(saved.data, saved.importInfo);
+      return;
+    }
+  } catch (err) {
+    // Pas encore de données partagées enregistrées : on garde les données par défaut
+  }
+  document.getElementById('importInfo').textContent = DEFAULT_IMPORT_INFO;
+}
+
+async function resetSharedData() {
+  if (!confirm("Réinitialiser les données pour TOUS les utilisateurs et revenir au modèle vierge (structure basée sur l'export du 06/05/2026) ?")) return;
+  applyData(JSON.parse(JSON.stringify(DEFAULT_DATA)), DEFAULT_IMPORT_INFO);
+  if (window.storage) {
+    try {
+      await window.storage.delete('warehouse-data', true);
+    } catch (err) {
+      // pas de données partagées à supprimer
+    }
+  }
+}
+
+// ---------- Vue Étiquettes QR ----------
+
+function renderQRLabels(filter = '') {
+  const grid = document.getElementById('qrGrid');
+  if (!grid) return;
+  grid.className = 'qr-grid';
+  grid.innerHTML = '';
+
+  const searchLow = (filter || '').toLowerCase();
+
+  // Group by designation (same as inventory view)
+  const groups = new Map();
+  DATA.forEach(d => {
+    const desigs = d.designations.filter(x => x !== '/');
+    const keys = desigs.length ? desigs : ['(sans désignation)'];
+    keys.forEach(k => {
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(d);
+    });
+  });
+
+  const keys = [...groups.keys()].sort((a, b) => {
+    if (a === '(sans désignation)') return 1;
+    if (b === '(sans désignation)') return -1;
+    return naturalCompare(a, b);
+  });
+
+  const pageUrl = window.location.href.split('?')[0];
+
+  keys.forEach(key => {
+    const entries = groups.get(key);
+
+    if (searchLow) {
+      const hay = [key, ...entries.map(d => d.Gisement)].join(' ').toLowerCase();
+      if (!hay.includes(searchLow)) return;
+    }
+
+    // One QR label per designation (palette name)
+    const label = document.createElement('div');
+    label.className = 'qr-label';
+
+    // Designation title
+    const desigEl = document.createElement('div');
+    desigEl.className = 'ql-desig';
+    desigEl.textContent = key === '(sans désignation)' ? '— Sans désignation —' : key;
+    label.appendChild(desigEl);
+
+    // Gisements list
+    const gisements = entries.map(d => d.Gisement).filter(Boolean);
+    if (gisements.length > 0) {
+      const gEl = document.createElement('div');
+      gEl.className = 'ql-gisement';
+      gEl.textContent = gisements.join(' · ');
+      label.appendChild(gEl);
+    }
+
+    const sep = document.createElement('hr');
+    sep.className = 'ql-sep';
+    label.appendChild(sep);
+
+    // QR code — encodes URL with designation param (stable, survit à la réinitialisation)
+    const qrUrl = pageUrl + '?palette=' + encodeURIComponent(key);
+    const qrContainer = document.createElement('div');
+    qrContainer.className = 'ql-qr';
+    label.appendChild(qrContainer);
+
+    try {
+      new QRCode(qrContainer, {
+        text: qrUrl,
+        width: 120,
+        height: 120,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch(e) {
+      qrContainer.textContent = '[QR]';
+    }
+
+    const sep2 = document.createElement('hr');
+    sep2.className = 'ql-sep';
+    label.appendChild(sep2);
+
+    // Zone quantity — intentionally left blank (filled in the app, not on paper)
+    const badge = document.createElement('div');
+    badge.className = 'ql-badge';
+    badge.textContent = `${entries.length} face${entries.length > 1 ? 's' : ''} · Quantité → scanner`;
+    label.appendChild(badge);
+
+    const hint = document.createElement('div');
+    hint.className = 'ql-hint';
+    hint.textContent = 'Scanner pour voir les quantités et lots en temps réel';
+    label.appendChild(hint);
+
+    grid.appendChild(label);
+  });
+
+  if (grid.children.length === 0) {
+    grid.innerHTML = '<div style="padding:40px;color:#666;font-size:0.9rem">Aucune étiquette à afficher.</div>';
+  }
+}
+
+// Bind QR search
+document.addEventListener('DOMContentLoaded', () => {
+  const qs = document.getElementById('qrSearch');
+  if (qs) qs.addEventListener('input', () => renderQRLabels(qs.value));
+});
+
+// Auto-open from URL param ?palette=... (désignation stable, ex: A5, B8)
+(function checkUrlParam() {
+  const params = new URLSearchParams(window.location.search);
+  const p = params.get('palette');
+  const g = params.get('gisement'); // rétrocompatibilité ancienne version
+  if (!p && !g) return;
+
+  const tryOpen = () => {
+    if (p) {
+      // Cherche toutes les faces associées à cette désignation
+      const entries = DATA.filter(d => d.designations.includes(p));
+      if (entries.length === 1) {
+        // Une seule face : ouvre la fiche directement
+        openModal(entries[0]);
+      } else if (entries.length > 1) {
+        // Plusieurs faces : bascule sur la vue inventaire filtrée sur cette désignation
+        switchView('inventaire');
+        const si = document.getElementById('searchInput');
+        if (si) { si.value = p; refreshView(); }
+      } else {
+        // Pas encore de données : ouvre l'inventaire filtré pour montrer les emplacements
+        switchView('inventaire');
+        const si = document.getElementById('searchInput');
+        if (si) { si.value = p; refreshView(); }
+      }
+    } else if (g) {
+      const entry = DATA.find(d => d.Gisement === g || d.designations.includes(g));
+      if (entry) openModal(entry);
+    }
+  };
+  setTimeout(tryOpen, 1400);
+})();
+
+renderWarehouse();
+updateQcBadge(runQualityCheck(DATA));
+loadSharedData();
+</script>
+</body>
+</html>
